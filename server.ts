@@ -8,7 +8,7 @@ import fs from 'fs';
 import { Type } from '@google/genai';
 
 import { requireAuth, type AuthRequest } from './src/middleware/auth.ts';
-import { getGeminiClient, isGeminiConfigured } from './src/lib/gemini.ts';
+import { getAIClient, isAIConfigured } from './src/lib/ai-provider.ts';
 
 dotenv.config();
 
@@ -76,41 +76,21 @@ async function validateExternalUrl(rawUrl: string): Promise<URL> {
 
 // 1. AI Connection Status (Never leaks keys)
 app.get('/api/ai/status', requireAuth, (_req: AuthRequest, res) => {
-  const configured = isGeminiConfigured();
+  const configured = isAIConfigured();
   res.json({
-    geminiConfigured: configured,
-    defaultModel: 'gemini-4-hydrogen',
+    aiConfigured: configured,
+    defaultModel: 'openrouter/free',
     providers: [
       {
-        id: 'gemini-4-hydrogen',
-        name: 'Gemini 4 Hydrogen',
-        provider: 'Google Gemini API',
+        id: 'openrouter/free',
+        name: 'Free Model Router',
+        provider: 'OpenRouter',
         status: configured ? 'connected' : 'needs_key',
         notes: configured
-          ? 'Active server-side reasoning, code, planning, and search grounding.'
-          : 'GEMINI_API_KEY is missing in Settings > Secrets.',
+          ? 'Routes requests to an available free model. Free-tier limits and availability vary.'
+          : 'Add OPENROUTER_API_KEY in Vercel Environment Variables to enable free-model routing.',
       },
-      {
-        id: 'gemini-4-neon',
-        name: 'Gemini 4 Neon',
-        provider: 'Google Gemini API (Paid Tier)',
-        status: 'needs_key',
-        notes: 'Requires a billing-enabled Gemini API key.',
-      },
-      {
-        id: 'gemini-3.1-flash-lite-image',
-        name: 'Gemini Flash Image',
-        provider: 'Google Gemini API (Paid Tier)',
-        status: 'needs_key',
-        notes: 'Raster image generation requires a paid Gemini API key.',
-      },
-      {
-        id: 'gemini-omni-1.2-flash',
-        name: 'Gemini Omni Flash (Video)',
-        provider: 'Google Gemini Interactions API (Paid Tier)',
-        status: 'needs_key',
-        notes: 'Video generation requires a paid Gemini API key.',
-      },
+
     ],
   });
 });
@@ -134,7 +114,7 @@ app.post('/api/ai/brain', requireAuth, async (req: AuthRequest, res) => {
       return;
     }
 
-    const ai = getGeminiClient();
+    const ai = getAIClient();
 
     const langInstruction =
       language === 'fr'
@@ -339,7 +319,7 @@ ${memoryBlock ? `Relevant Memories:\n${memoryBlock}` : ''}`;
     res.json({
       output,
       sources: groundingChunks,
-      modelUsed: 'gemini-4-hydrogen',
+      modelUsed: 'openrouter/free',
     });
   } catch (error: unknown) {
     console.error('Bot execution error:', error);
@@ -441,7 +421,7 @@ app.get('/api/system/metrics', requireAuth, (_req: AuthRequest, res) => {
     },
     services: {
       apiServer: 'online',
-      geminiApi: isGeminiConfigured() ? 'connected' : 'needs_key',
+      aiProvider: isAIConfigured() ? 'connected' : 'needs_key',
     },
     sampledAt: new Date().toISOString(),
   });
