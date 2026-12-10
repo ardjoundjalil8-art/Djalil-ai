@@ -6,7 +6,7 @@ import net from 'net';
 import path from 'path';
 import fs from 'fs';
 import { Type } from '@google/genai';
-import { createServer as createViteServer } from 'vite';
+
 import { requireAuth, type AuthRequest } from './src/middleware/auth.ts';
 import { getGeminiClient, isGeminiConfigured } from './src/lib/gemini.ts';
 
@@ -487,6 +487,7 @@ async function startServer() {
       res.sendFile(path.join(publicDir, 'index.html'));
     });
   } else {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
