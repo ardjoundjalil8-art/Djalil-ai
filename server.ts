@@ -502,4 +502,16 @@ async function startServer() {
   });
 }
 
-startServer();
+// Vercel invokes the exported Express app as a serverless function.
+// Keep app.listen() for local development only.
+if (process.env.VERCEL) {
+  const publicDir = path.resolve(process.cwd(), 'public');
+  app.use(express.static(publicDir));
+  app.get('*', (_req, res) => {
+    res.sendFile(path.join(publicDir, 'index.html'));
+  });
+} else {
+  startServer();
+}
+
+export default app;
