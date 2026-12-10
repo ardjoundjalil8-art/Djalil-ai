@@ -478,13 +478,13 @@ app.post('/api/system/ping-node', requireAuth, async (req: AuthRequest, res) => 
 });
 
 async function startServer() {
-  const distDir = path.resolve(process.cwd(), 'dist');
-  const isProd = process.env.NODE_ENV === 'production' && fs.existsSync(path.join(distDir, 'index.html'));
+  const publicDir = path.resolve(process.cwd(), 'public');
+  const isProd = process.env.NODE_ENV === 'production' && fs.existsSync(path.join(publicDir, 'index.html'));
 
   if (isProd) {
-    app.use(express.static(distDir));
+    app.use(express.static(publicDir));
     app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+      res.sendFile(path.join(publicDir, 'index.html'));
     });
   } else {
     const vite = await createViteServer({
