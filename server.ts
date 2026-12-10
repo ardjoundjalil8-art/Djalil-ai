@@ -5,7 +5,6 @@ import dns from 'dns/promises';
 import net from 'net';
 import path from 'path';
 import fs from 'fs';
-import { Type } from '@google/genai';
 
 import { requireAuth, type AuthRequest } from './src/middleware/auth.ts';
 import { getAIClient, isAIConfigured } from './src/lib/ai-provider.ts';
@@ -250,7 +249,7 @@ ${contextSummary}`;
   } catch (error: unknown) {
     console.error('Central Brain error:', error);
     const msg = error instanceof Error ? error.message : 'Central Brain execution failed.';
-    res.status(500).json({ error: msg });
+    res.status(msg.includes('FREE_AI_PROVIDER_NOT_CONFIGURED') ? 503 : 502).json({ error: msg });
   }
 });
 
