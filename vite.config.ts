@@ -6,24 +6,27 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // Vercel serves files placed in /public through its CDN.
+    // Disable Vite's source public directory because /public is the build output.
+    publicDir: false,
+    build: {
+      outDir: 'public',
+      emptyOutDir: true,
+    },
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // Keep generated assets referenced by root-relative /src/assets URLs.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
         closeBundle(error?: Error): void {
-          if (error) {
-            return;
-          }
-          const distDir = path.resolve(__dirname, 'dist');
+          if (error) return;
+          const outputDir = path.resolve(__dirname, 'public');
           const srcAssets = path.resolve(__dirname, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          const outputAssets = path.resolve(outputDir, 'src/assets');
+          if (fs.existsSync(outputDir) && fs.existsSync(srcAssets)) {
+            fs.cpSync(srcAssets, outputAssets, {recursive: true, force: true});
           }
         },
       },
@@ -34,10 +37,7 @@ export default defineConfig(() => {
       },
     },
     server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
   };
