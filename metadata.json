@@ -1,0 +1,6 @@
+{
+  "name": "DJALIL AI",
+  "description": "منصة ذكاء اصطناعي متكاملة لإدارة المشاريع، العقل المركزي، البوتات المتخصصة، الذكاء والذاكرة، ومركز التطوير.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

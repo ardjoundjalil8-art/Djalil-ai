@@ -1,0 +1,201 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile and DJALIL AI preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 256 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "preferredLang": { "type": "string", "enum": ["ar", "fr", "en"] },
+        "glowEnabled": { "type": "boolean" },
+        "particlesEnabled": { "type": "boolean" },
+        "autoSaveMemories": { "type": "boolean" },
+        "requireApproval": { "type": "boolean" },
+        "botsInitialized": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "preferredLang", "glowEnabled", "particlesEnabled", "autoSaveMemories", "requireApproval", "botsInitialized", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "AI-managed user project with status and real computed progress.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["active", "paused", "completed", "archived"] },
+        "progress": { "type": "number" },
+        "tags": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "description", "status", "progress", "tags", "createdAt", "updatedAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Unit of work assigned to a specialized bot within a project.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "botId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 4000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "in_progress", "completed", "failed", "rejected"] },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "requiresApproval": { "type": "boolean" },
+        "result": { "type": "string", "maxLength": 20000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "projectId", "botId", "title", "description", "status", "priority", "requiresApproval", "result", "createdAt", "updatedAt"]
+    },
+    "Bot": {
+      "title": "Bot",
+      "description": "Specialized AI assistant agent collaborating with the Central Brain.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "specialty": { "type": "string", "enum": ["coding", "design", "research", "image", "video", "project_manager", "debugger", "custom"] },
+        "description": { "type": "string", "maxLength": 1000 },
+        "systemPrompt": { "type": "string", "maxLength": 4000 },
+        "status": { "type": "string", "enum": ["active", "standby", "disabled"] },
+        "model": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "tasksCompleted": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "role", "specialty", "description", "systemPrompt", "status", "model", "tasksCompleted", "createdAt", "updatedAt"]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "Persistent knowledge and project context item used by the Central Brain.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "category": { "type": "string", "enum": ["project_context", "decision", "preference", "technical", "fact"] },
+        "importance": { "type": "string", "enum": ["normal", "high", "pinned"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "projectId", "title", "content", "category", "importance", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Conversation entry with the Central Brain or specialized bot.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "role": { "type": "string", "enum": ["user", "assistant", "bot"] },
+        "botName": { "type": "string", "maxLength": 100 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 25000 },
+        "analysis": { "type": "string", "maxLength": 4000 },
+        "proposedActions": { "type": "array" },
+        "suggestedMemoryTitle": { "type": "string", "maxLength": 160 },
+        "suggestedMemoryContent": { "type": "string", "maxLength": 4000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "projectId", "role", "botName", "content", "analysis", "proposedActions", "suggestedMemoryTitle", "suggestedMemoryContent", "createdAt", "updatedAt"]
+    },
+    "AiTool": {
+      "title": "AiTool",
+      "description": "Connected or configurable AI model, API provider, or automation tool.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "provider": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "category": { "type": "string", "enum": ["model", "tool", "integration"] },
+        "endpointOrModelId": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "enabled": { "type": "boolean" },
+        "configStatus": { "type": "string", "enum": ["connected", "needs_key", "disconnected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "provider", "category", "endpointOrModelId", "description", "enabled", "configStatus", "createdAt", "updatedAt"]
+    },
+    "DevWorkspace": {
+      "title": "DevWorkspace",
+      "description": "Development Center code workspace with preview HTML and notes.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "language": { "type": "string", "enum": ["html", "typescript", "react", "python", "css"] },
+        "code": { "type": "string", "maxLength": 100000 },
+        "previewHtml": { "type": "string", "maxLength": 100000 },
+        "notes": { "type": "string", "maxLength": 4000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "projectId", "name", "language", "code", "previewHtml", "notes", "createdAt", "updatedAt"]
+    },
+    "ExternalNode": {
+      "title": "ExternalNode",
+      "description": "User-registered server or API endpoint monitored for real HTTP health checks.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "kind": { "type": "string", "enum": ["api", "webhook", "compute"] },
+        "lastStatus": { "type": "string", "maxLength": 40 },
+        "lastLatencyMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "url", "kind", "lastStatus", "lastLatencyMs", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles and platform preferences keyed by Firebase Auth UID."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "User-owned projects."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "Tasks belonging to projects and assigned to specialized bots."
+    },
+    "/bots/{botId}": {
+      "schema": { "$ref": "#/entities/Bot" },
+      "description": "Specialized AI assistants owned and configured by the user."
+    },
+    "/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryItem" },
+      "description": "Persistent knowledge and project context entries."
+    },
+    "/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Central Brain conversation history and proposed task cards."
+    },
+    "/aiTools/{toolId}": {
+      "schema": { "$ref": "#/entities/AiTool" },
+      "description": "Models, tools, and external integration definitions."
+    },
+    "/devWorkspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/DevWorkspace" },
+      "description": "Development Center saved code workspaces."
+    },
+    "/externalNodes/{nodeId}": {
+      "schema": { "$ref": "#/entities/ExternalNode" },
+      "description": "Registered external endpoints for real health monitoring."
+    }
+  }
+}
