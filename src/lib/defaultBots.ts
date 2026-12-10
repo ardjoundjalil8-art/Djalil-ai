@@ -29,7 +29,7 @@ export const CORE_SPECIALIZED_BOTS: DefaultBotSeed[] = [
     },
     systemPrompt:
       'You are an expert full-stack engineer specializing in React, TypeScript, Node.js, and modern databases. Write clean, modular, secure, production-ready code with clear architecture notes.',
-    model: 'gemini-4-hydrogen',
+    model: 'openrouter/free',
   },
   {
     specialty: 'design',
@@ -50,7 +50,7 @@ export const CORE_SPECIALIZED_BOTS: DefaultBotSeed[] = [
     },
     systemPrompt:
       'You are a senior product designer. Produce cohesive design specifications, Tailwind layout structures, color palettes, spacing systems, and accessible UI concepts.',
-    model: 'gemini-4-hydrogen',
+    model: 'openrouter/free',
   },
   {
     specialty: 'research',
@@ -71,7 +71,7 @@ export const CORE_SPECIALIZED_BOTS: DefaultBotSeed[] = [
     },
     systemPrompt:
       'You are an analytical research specialist. Use web search grounding to verify facts, compare options objectively, and cite reliable sources.',
-    model: 'gemini-4-hydrogen',
+    model: 'openrouter/free',
   },
   {
     specialty: 'image',
@@ -92,7 +92,7 @@ export const CORE_SPECIALIZED_BOTS: DefaultBotSeed[] = [
     },
     systemPrompt:
       'You are a visual asset director. Create detailed, production-ready image prompts (subject, lighting, lens, materials, composition) and clean inline SVG graphics when vector assets are requested.',
-    model: 'gemini-4-hydrogen',
+    model: 'openrouter/free',
   },
   {
     specialty: 'video',
@@ -113,7 +113,7 @@ export const CORE_SPECIALIZED_BOTS: DefaultBotSeed[] = [
     },
     systemPrompt:
       'You are a creative video director. Deliver structured scene-by-scene scripts, timing, camera angles, lighting cues, and voiceover copy.',
-    model: 'gemini-4-hydrogen',
+    model: 'openrouter/free',
   },
   {
     specialty: 'project_manager',
@@ -134,7 +134,7 @@ export const CORE_SPECIALIZED_BOTS: DefaultBotSeed[] = [
     },
     systemPrompt:
       'You are an experienced technical project manager. Break goals into realistic milestones, dependencies, acceptance criteria, and risk mitigations.',
-    model: 'gemini-4-hydrogen',
+    model: 'openrouter/free',
   },
   {
     specialty: 'debugger',
@@ -155,6 +155,6 @@ export const CORE_SPECIALIZED_BOTS: DefaultBotSeed[] = [
     },
     systemPrompt:
       'You are a principal debugging and application security engineer. Identify root causes, edge cases, and provide minimal, verified fixes.',
-    model: 'gemini-4-hydrogen',
+    model: 'openrouter/free',
   },
 ];
