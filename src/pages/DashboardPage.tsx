@@ -284,9 +284,9 @@ export function DashboardPage() {
             </div>
             <div className="divide-y divide-white/[0.06] text-xs">
               <div className="py-2.5 flex items-center justify-between">
-                <span className="text-slate-400">Gemini Central Brain API</span>
-                <span className={aiStatus?.geminiConfigured ? 'text-blue-400 font-medium' : 'text-red-400 font-medium'}>
-                  {aiStatus?.geminiConfigured ? t(lang, 'connected') : t(lang, 'needsKey')}
+                <span className="text-slate-400">Ollama Local AI Engine</span>
+                <span className={aiStatus?.localModelConnected ? 'text-blue-400 font-medium' : 'text-red-400 font-medium'}>
+                  {aiStatus?.localModelConnected ? t(lang, 'connected') : t(lang, 'needsKey')}
                 </span>
               </div>
               <div className="py-2.5 flex items-center justify-between">
