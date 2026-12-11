@@ -173,7 +173,7 @@ Your responsibilities:
 1. Understand natural commands and analyze complex requests.
 2. Reference the user's saved memories and active projects when relevant.
 3. Break down work into clear, actionable tasks when the user asks to build, plan, research, design, debug, or execute something.
-4. Select the most appropriate specialized bot specialty for each task:
+4. Select the most appropriate specialized bot specialty for each task. For complex tasks that benefit from independent review, set collaborate: true so complementary agents work sequentially; otherwise false:
    - "coding": Web/app code, APIs, architecture, TypeScript, React, backend
    - "design": UI/UX systems, layouts, color palettes, wireframes, SVG concepts
    - "research": Web research, market/tech comparison, documentation lookup
@@ -258,8 +258,9 @@ ${contextSummary}`;
                     description: 'One of: low, medium, high, critical',
                   },
                   requiresApproval: { type: Type.BOOLEAN },
+                  collaborate: { type: Type.BOOLEAN, description: 'True when multiple specialist agents should review the work sequentially.' },
                 },
-                required: ['title', 'description', 'botSpecialty', 'priority', 'requiresApproval'],
+                required: ['title', 'description', 'botSpecialty', 'priority', 'requiresApproval', 'collaborate'],
               },
             },
           },
@@ -363,17 +364,25 @@ app.post('/api/ai/execute-bot', requireAuth, async (req: AuthRequest, res) => {
           .join('\n')
       : '';
 
-    const systemInstruction = `You are "${String(botName)}" (specialty: ${String(botSpecialty)}) inside the DJALIL AI platform.
-${String(botSystemPrompt || '')}
-${langDirective}
-Be practical, thorough, and produce real, immediately usable output (working code, architecture, research findings, structured plans, or detailed visual/storyboard specifications). Never pretend an external action occurred if you only produced a specification.`;
-
-    const prompt = `Task: ${taskTitle.trim()}
+    const basePrompt = `Task: ${taskTitle.trim()}
 Details: ${String(taskDescription).slice(0, 4000)}
 ${projectContext ? `Project Context:\n${String(projectContext).slice(0, 1500)}` : ''}
 ${memoryBlock ? `Relevant Memories:\n${memoryBlock}` : ''}`;
 
-    const useSearch = botSpecialty === 'research';
+    const safeCollaborators = Array.isArray(collaborators)
+      ? collaborators.slice(0, 2).filter((agent: Record<string, unknown>) =>
+          typeof agent?.name === 'string' && typeof agent?.specialty === 'string')
+      : [];
+    const agents = [
+      { name: String(botName), specialty: String(botSpecialty), systemPrompt: String(botSystemPrompt || '') },
+      ...safeCollaborators.map((agent: Record<string, unknown>) => ({
+        name: String(agent.name).slice(0, 100),
+        specialty: String(agent.specialty).slice(0, 40),
+        systemPrompt: String(agent.systemPrompt || '').slice(0, 4000),
+      })),
+    ];
+
+    const useSearch = agents.some((agent) => agent.specialty === 'research');
     let searchResults: Array<{ title: string; uri: string; snippet: string }> = [];
     let searchNotice = '';
     if (useSearch) {
@@ -383,26 +392,42 @@ ${memoryBlock ? `Relevant Memories:\n${memoryBlock}` : ''}`;
         searchNotice = searchError instanceof Error ? searchError.message : 'Web search is temporarily unavailable.';
       }
     }
-
     const researchContext = searchResults.length
-      ? `\\n\\nVerified web search results (use these sources; do not invent citations):\\n${searchResults.map((item, index) => `[${index + 1}] ${item.title}\\nURL: ${item.uri}\\nSummary: ${item.snippet}`).join('\\n\\n')}`
+      ? `\n\nWeb search results (cite only these sources):\n${searchResults.map((item, index) => `[${index + 1}] ${item.title}\nURL: ${item.uri}\nSummary: ${item.snippet}`).join('\n\n')}`
       : useSearch
-        ? `\\n\\nNo live search results were available. ${searchNotice} Do not claim that you searched the web or invent sources; answer from general knowledge and clearly state this limitation.`
+        ? `\n\nLive web search was unavailable (${searchNotice}). Do not invent sources or claim that a search was completed.`
         : '';
 
-    const response = await ai.models.generateContent({
-      model: 'ollama-local',
-      contents: `${prompt}${researchContext}`,
-      config: { systemInstruction },
-    });
+    let previousOutput = '';
+    for (let index = 0; index < agents.length; index += 1) {
+      const agent = agents[index];
+      const systemInstruction = `You are "${agent.name}" (specialty: ${agent.specialty}) inside DJALIL AI.
+${agent.systemPrompt}
+${langDirective}
+Be practical, accurate, and thorough. Never claim external actions happened unless they actually did.
+${index > 0 ? 'Review the previous specialist output, find errors or gaps, and improve it. Do not merely agree.' : 'Produce the initial specialist deliverable.'}`;
+      const agentPrompt = index === 0
+        ? `${basePrompt}${researchContext}`
+        : `Original task:\n${basePrompt}\n\nPrevious specialist output:\n${previousOutput.slice(0, 9000)}\n\nReview and return the corrected final deliverable.${researchContext}`;
+      const response = await ai.models.generateContent({
+        model: 'ollama-local',
+        contents: agentPrompt,
+        config: { systemInstruction },
+      });
+      previousOutput = String(response.text ?? '').trim();
+      if (!previousOutput) throw new Error(`${agent.name} returned an empty response.`);
+    }
 
-    const output = (response.text ?? '').trim();
+    const output = agents.length > 1
+      ? `${previousOutput}\n\n---\nCollaborative review: ${agents.map((agent) => agent.name).join(' → ')}`
+      : previousOutput;
     res.json({
       output,
       sources: searchResults.map(({ title, uri }) => ({ title, uri })),
       modelUsed: process.env.OLLAMA_MODEL || 'qwen2.5:3b',
       searchPerformed: useSearch && searchResults.length > 0,
       searchNotice,
+      agentsUsed: agents.map((agent) => agent.name),
     });
   } catch (error: unknown) {
     console.error('Bot execution error:', error);
