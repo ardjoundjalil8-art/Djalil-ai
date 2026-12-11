@@ -14,6 +14,9 @@ dotenv.config();
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
+// JSON schema labels retained for the provider-neutral OpenAI-compatible adapter.
+const Type = { OBJECT: 'object', STRING: 'string', BOOLEAN: 'boolean', ARRAY: 'array' } as const;
+
 app.use(express.json({ limit: '2mb' }));
 
 // Helper to check if IP is private/loopback/link-local for SSRF prevention
@@ -240,7 +243,7 @@ ${contextSummary}`;
 
     const rawText = (response.text ?? '').trim();
     if (!rawText) {
-      res.status(502).json({ error: 'Empty response from Gemini model.' });
+      res.status(502).json({ error: 'Empty response from the configured free AI provider.' });
       return;
     }
 
@@ -272,7 +275,7 @@ app.post('/api/ai/execute-bot', requireAuth, async (req: AuthRequest, res) => {
       return;
     }
 
-    const ai = getGeminiClient();
+    const ai = getAIClient();
 
     const langDirective =
       language === 'fr'
@@ -343,7 +346,7 @@ app.post('/api/ai/dev-assist', requireAuth, async (req: AuthRequest, res) => {
       return;
     }
 
-    const ai = getGeminiClient();
+    const ai = getAIClient();
 
     const langDirective =
       uiLanguage === 'fr'
