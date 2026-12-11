@@ -341,6 +341,7 @@ app.post('/api/ai/execute-bot', requireAuth, async (req: AuthRequest, res) => {
       projectContext = '',
       memories = [],
       language = 'ar',
+      collaborators = [],
     } = req.body ?? {};
 
     if (typeof taskTitle !== 'string' || !taskTitle.trim()) {
