@@ -75,22 +75,37 @@ async function validateExternalUrl(rawUrl: string): Promise<URL> {
 }
 
 // 1. AI Connection Status (Never leaks keys)
-app.get('/api/ai/status', requireAuth, (_req: AuthRequest, res) => {
-  const configured = isGeminiConfigured();
+app.get('/api/ai/status', requireAuth, async (_req: AuthRequest, res) => {
+  const baseUrl = (process.env.OLLAMA_HOST || 'http://127.0.0.1:11434').replace(/\/$/, '');
+  const selectedModel = process.env.OLLAMA_MODEL || 'qwen2.5:3b';
+  let status: 'connected' | 'needs_key' | 'disconnected' = 'disconnected';
+  let notes = 'Ollama is not reachable. Start the Ollama app and retry.';
+  try {
+    const probe = await fetch(`${baseUrl}/api/tags`, { signal: AbortSignal.timeout(4000) });
+    if (probe.ok) {
+      const payload = await probe.json() as { models?: Array<{ name?: string }> };
+      const models = payload.models ?? [];
+      if (models.some((item) => item.name === selectedModel || item.name?.startsWith(`${selectedModel}:`))) {
+        status = 'connected';
+        notes = `Local model ready at ${baseUrl}`;
+      } else {
+        status = 'needs_key';
+        notes = `Ollama is running, but ${selectedModel} is not installed. Run: ollama pull ${selectedModel}`;
+      }
+    }
+  } catch {
+    // Keep the disconnected state; do not expose internal network errors.
+  }
   res.json({
-    geminiConfigured: configured,
-    defaultModel: process.env.OLLAMA_MODEL || 'qwen2.5:3b',
-    providers: [
-      {
-        id: 'ollama-local',
-        name: 'Ollama Local Engine',
-        provider: 'Local Ollama',
-        status: configured ? 'connected' : 'disconnected',
-        notes: configured
-          ? `Local model endpoint: ${process.env.OLLAMA_HOST || 'http://127.0.0.1:11434'}`
-          : 'Start Ollama and make sure the selected model is downloaded.',
-      },
-    ],
+    geminiConfigured: status === 'connected',
+    defaultModel: selectedModel,
+    providers: [{
+      id: 'ollama-local',
+      name: 'Ollama Local Engine',
+      provider: 'Local Ollama',
+      status,
+      notes,
+    }],
   });
 });
 
