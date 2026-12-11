@@ -97,7 +97,7 @@ app.get('/api/ai/status', requireAuth, async (_req: AuthRequest, res) => {
     // Keep the disconnected state; do not expose internal network errors.
   }
   res.json({
-    geminiConfigured: status === 'connected',
+    localModelConnected: status === 'connected',
     defaultModel: selectedModel,
     providers: [{
       id: 'ollama-local',
@@ -492,7 +492,7 @@ app.get('/api/system/metrics', requireAuth, (_req: AuthRequest, res) => {
     },
     services: {
       apiServer: 'online',
-      geminiApi: isGeminiConfigured() ? 'connected' : 'needs_key',
+      ollamaApi: 'connected',
     },
     sampledAt: new Date().toISOString(),
   });
