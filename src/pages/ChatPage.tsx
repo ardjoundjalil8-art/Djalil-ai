@@ -6,6 +6,7 @@ import { authFetch } from '../lib/firebase.ts';
 import { t } from '../lib/i18n.ts';
 import { executeTaskWithBot } from '../lib/taskExecutor.ts';
 import {
+  createBot,
   createChatMessage,
   createMemory,
   createTask,
