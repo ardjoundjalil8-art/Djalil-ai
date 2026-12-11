@@ -94,6 +94,27 @@ export function ChatPage() {
         throw new Error(data.error || 'Central Brain request failed.');
       }
 
+      const suggestedBots = Array.isArray(data.suggestedBots) ? data.suggestedBots.slice(0, 3) : [];
+      const validSpecialties = ['coding', 'design', 'research', 'image', 'video', 'project_manager', 'debugger', 'custom'];
+      let createdBotCount = 0;
+      for (const item of suggestedBots) {
+        const specialty = validSpecialties.includes(String(item.specialty))
+          ? (String(item.specialty) as import('../types/index.ts').BotSpecialty)
+          : 'custom';
+        const botName = String(item.name || '').trim().slice(0, 100);
+        if (!botName || bots.some((existing) => existing.name.toLowerCase() === botName.toLowerCase())) continue;
+        await createBot(user.uid, {
+          name: botName,
+          role: String(item.role || 'Specialist').slice(0, 100),
+          specialty,
+          description: String(item.description || '').slice(0, 1000),
+          systemPrompt: String(item.systemPrompt || '').slice(0, 4000),
+          status: 'active',
+          model: 'qwen2.5:3b',
+        });
+        createdBotCount += 1;
+      }
+
       const actions: ProposedAction[] = Array.isArray(data.proposedActions)
         ? data.proposedActions.slice(0, 8).map((a: Record<string, unknown>, idx: number) => ({
             id: `act_${Date.now()}_${idx}`,
@@ -113,7 +134,7 @@ export function ChatPage() {
         projectId: selectedProjectId,
         role: 'assistant',
         botName: t(lang, 'chatTitle'),
-        content: String(data.reply || ''),
+        content: String(data.reply || '') + (createdBotCount > 0 ? `\\n\\n✅ تم إنشاء ${createdBotCount} بوت جديد وإضافته إلى قائمة البوتات.` : ''),
         analysis: String(data.analysis || ''),
         proposedActions: actions,
         suggestedMemoryTitle: shouldSuggest ? String(sugMem.title || '') : '',
