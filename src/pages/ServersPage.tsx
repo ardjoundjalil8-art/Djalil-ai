@@ -185,8 +185,8 @@ export function ServersPage() {
             </div>
             <p className="text-xs text-slate-400">
               {metrics.platform} / {metrics.arch} · Gemini:{' '}
-              <span className={metrics.services.geminiApi === 'connected' ? 'text-blue-400' : 'text-red-400'}>
-                {metrics.services.geminiApi === 'connected' ? t(lang, 'connected') : t(lang, 'needsKey')}
+              <span className={metrics.services.ollamaApi === 'connected' ? 'text-blue-400' : 'text-red-400'}>
+                {metrics.services.ollamaApi === 'connected' ? t(lang, 'connected') : t(lang, 'needsKey')}
               </span>
             </p>
           </div>
