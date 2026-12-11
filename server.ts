@@ -294,10 +294,10 @@ async function searchPublicWeb(query: string): Promise<Array<{ title: string; ur
   if (!response.ok) throw new Error(`Web search provider returned HTTP ${response.status}`);
   const html = await response.text();
   const results: Array<{ title: string; uri: string; snippet: string }> = [];
-  const blocks = html.match(/<div[^>]*class="result[^"]*"[^>]*>[\\s\\S]*?<\\/div>\\s*<\\/div>/gi) ?? [];
-  for (const block of blocks) {
-    const link = block.match(/<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\\s\\S]*?)<\\/a>/i);
-    if (!link) continue;
+  const links = [...html.matchAll(/<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\\s\\S]*?)<\\/a>/gi)];
+  const snippets = [...html.matchAll(/<a[^>]*class="result__snippet"[^>]*>([\\s\\S]*?)<\\/a>/gi)];
+  for (let index = 0; index < links.length && results.length < 6; index += 1) {
+    const link = links[index];
     let uri = decodeHtml(link[1]);
     try {
       const parsed = new URL(uri, 'https://duckduckgo.com');
@@ -305,13 +305,11 @@ async function searchPublicWeb(query: string): Promise<Array<{ title: string; ur
       uri = redirected ? decodeURIComponent(redirected) : parsed.toString();
       if (!['http:', 'https:'].includes(new URL(uri).protocol)) continue;
     } catch { continue; }
-    const snippetMatch = block.match(/class="result__snippet"[^>]*>([\\s\\S]*?)<\\/(?:a|td|div)>/i);
     results.push({
       title: decodeHtml(link[2]),
       uri,
-      snippet: snippetMatch ? decodeHtml(snippetMatch[1]) : '',
+      snippet: snippets[index] ? decodeHtml(snippets[index][1]) : '',
     });
-    if (results.length >= 6) break;
   }
   return results;
 }
@@ -465,12 +463,18 @@ ${String(currentCode).slice(0, 30000)}
 });
 
 // 5. Real System & Server Metrics
-app.get('/api/system/metrics', requireAuth, (_req: AuthRequest, res) => {
+app.get('/api/system/metrics', requireAuth, async (_req: AuthRequest, res) => {
   const totalMem = os.totalmem();
   const freeMem = os.freemem();
   const usedMem = totalMem - freeMem;
   const procMem = process.memoryUsage();
   const cpus = os.cpus();
+
+  let ollamaStatus: 'connected' | 'needs_key' | 'disconnected' = 'disconnected';
+  try {
+    const ollamaProbe = await fetch((process.env.OLLAMA_HOST || 'http://127.0.0.1:11434').replace(/\\/$/, '') + '/api/tags', { signal: AbortSignal.timeout(2500) });
+    if (ollamaProbe.ok) ollamaStatus = 'connected';
+  } catch { /* Ollama may be stopped while the API server remains online. */ }
 
   res.json({
     hostname: os.hostname(),
@@ -492,7 +496,7 @@ app.get('/api/system/metrics', requireAuth, (_req: AuthRequest, res) => {
     },
     services: {
       apiServer: 'online',
-      ollamaApi: 'connected',
+      ollamaApi: ollamaStatus,
     },
     sampledAt: new Date().toISOString(),
   });
