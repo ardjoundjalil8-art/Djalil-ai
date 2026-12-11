@@ -269,6 +269,53 @@ ${contextSummary}`;
   }
 });
 
+// Lightweight public-web search for the Research bot (DuckDuckGo HTML endpoint).
+// Search is optional; if the provider is unavailable, the bot clearly says so.
+function decodeHtml(value: string): string {
+  return value
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\\s+/g, ' ')
+    .trim();
+}
+
+async function searchPublicWeb(query: string): Promise<Array<{ title: string; uri: string; snippet: string }>> {
+  const endpoint = new URL('https://html.duckduckgo.com/html/');
+  endpoint.searchParams.set('q', query.slice(0, 300));
+  const response = await fetch(endpoint, {
+    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; DJALIL-AI/1.0)' },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw new Error(`Web search provider returned HTTP ${response.status}`);
+  const html = await response.text();
+  const results: Array<{ title: string; uri: string; snippet: string }> = [];
+  const blocks = html.match(/<div[^>]*class="result[^"]*"[^>]*>[\\s\\S]*?<\\/div>\\s*<\\/div>/gi) ?? [];
+  for (const block of blocks) {
+    const link = block.match(/<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\\s\\S]*?)<\\/a>/i);
+    if (!link) continue;
+    let uri = decodeHtml(link[1]);
+    try {
+      const parsed = new URL(uri, 'https://duckduckgo.com');
+      const redirected = parsed.searchParams.get('uddg');
+      uri = redirected ? decodeURIComponent(redirected) : parsed.toString();
+      if (!['http:', 'https:'].includes(new URL(uri).protocol)) continue;
+    } catch { continue; }
+    const snippetMatch = block.match(/class="result__snippet"[^>]*>([\\s\\S]*?)<\\/(?:a|td|div)>/i);
+    results.push({
+      title: decodeHtml(link[2]),
+      uri,
+      snippet: snippetMatch ? decodeHtml(snippetMatch[1]) : '',
+    });
+    if (results.length >= 6) break;
+  }
+  return results;
+}
+
 // 3. Execute Task with Specialized Bot
 app.post('/api/ai/execute-bot', requireAuth, async (req: AuthRequest, res) => {
   try {
@@ -315,26 +362,35 @@ ${projectContext ? `Project Context:\n${String(projectContext).slice(0, 1500)}` 
 ${memoryBlock ? `Relevant Memories:\n${memoryBlock}` : ''}`;
 
     const useSearch = botSpecialty === 'research';
+    let searchResults: Array<{ title: string; uri: string; snippet: string }> = [];
+    let searchNotice = '';
+    if (useSearch) {
+      try {
+        searchResults = await searchPublicWeb(`${taskTitle.trim()} ${String(taskDescription).slice(0, 180)}`);
+      } catch (searchError) {
+        searchNotice = searchError instanceof Error ? searchError.message : 'Web search is temporarily unavailable.';
+      }
+    }
+
+    const researchContext = searchResults.length
+      ? `\\n\\nVerified web search results (use these sources; do not invent citations):\\n${searchResults.map((item, index) => `[${index + 1}] ${item.title}\\nURL: ${item.uri}\\nSummary: ${item.snippet}`).join('\\n\\n')}`
+      : useSearch
+        ? `\\n\\nNo live search results were available. ${searchNotice} Do not claim that you searched the web or invent sources; answer from general knowledge and clearly state this limitation.`
+        : '';
 
     const response = await ai.models.generateContent({
       model: 'ollama-local',
-      contents: prompt,
-      config: {
-        systemInstruction,
-        ...(useSearch ? { tools: [{ googleSearch: {} }] } : {}),
-      },
+      contents: `${prompt}${researchContext}`,
+      config: { systemInstruction },
     });
 
     const output = (response.text ?? '').trim();
-    const groundingChunks =
-      response.candidates?.[0]?.groundingMetadata?.groundingChunks
-        ?.map((chunk) => chunk.web)
-        .filter((w): w is { uri?: string; title?: string } => Boolean(w?.uri)) ?? [];
-
     res.json({
       output,
-      sources: groundingChunks,
-      modelUsed: 'ollama-local',
+      sources: searchResults.map(({ title, uri }) => ({ title, uri })),
+      modelUsed: process.env.OLLAMA_MODEL || 'qwen2.5:3b',
+      searchPerformed: useSearch && searchResults.length > 0,
+      searchNotice,
     });
   } catch (error: unknown) {
     console.error('Bot execution error:', error);
