@@ -27,6 +27,13 @@ if errorlevel 1 (
   exit /b 1
 )
 
+curl -fsS http://127.0.0.1:11434/api/tags >nul 2>nul
+if errorlevel 1 (
+  echo [INFO] Starting the local Ollama service...
+  start "Ollama" /min ollama serve
+  timeout /t 4 /nobreak >nul
+)
+
 ollama list | findstr /i "qwen2.5:3b" >nul
 if errorlevel 1 (
   echo [INFO] Downloading the default AI model. This happens only once.
