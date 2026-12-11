@@ -295,7 +295,7 @@ function decodeHtml(value: string): string {
     .replace(/&gt;/g, '>')
     .replace(/&nbsp;/g, ' ')
     .replace(/<[^>]*>/g, ' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
@@ -309,8 +309,8 @@ async function searchPublicWeb(query: string): Promise<Array<{ title: string; ur
   if (!response.ok) throw new Error(`Web search provider returned HTTP ${response.status}`);
   const html = await response.text();
   const results: Array<{ title: string; uri: string; snippet: string }> = [];
-  const links = [...html.matchAll(/<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\\s\\S]*?)<\\/a>/gi)];
-  const snippets = [...html.matchAll(/<a[^>]*class="result__snippet"[^>]*>([\\s\\S]*?)<\\/a>/gi)];
+  const links = [...html.matchAll(/<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)];
+  const snippets = [...html.matchAll(/<a[^>]*class="result__snippet"[^>]*>([\s\S]*?)<\/a>/gi)];
   for (let index = 0; index < links.length && results.length < 6; index += 1) {
     const link = links[index];
     let uri = decodeHtml(link[1]);
@@ -512,7 +512,7 @@ app.get('/api/system/metrics', requireAuth, async (_req: AuthRequest, res) => {
 
   let ollamaStatus: 'connected' | 'needs_key' | 'disconnected' = 'disconnected';
   try {
-    const ollamaProbe = await fetch((process.env.OLLAMA_HOST || 'http://127.0.0.1:11434').replace(/\\/$/, '') + '/api/tags', { signal: AbortSignal.timeout(2500) });
+    const ollamaProbe = await fetch((process.env.OLLAMA_HOST || 'http://127.0.0.1:11434').replace(/\/$/, '') + '/api/tags', { signal: AbortSignal.timeout(2500) });
     if (ollamaProbe.ok) ollamaStatus = 'connected';
   } catch { /* Ollama may be stopped while the API server remains online. */ }
 
