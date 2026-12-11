@@ -119,10 +119,11 @@ export function ChatPage() {
         ? data.proposedActions.slice(0, 8).map((a: Record<string, unknown>, idx: number) => ({
             id: `act_${Date.now()}_${idx}`,
             title: String(a.title || 'Task'),
-            description: String(a.description || ''),
+            description: String(a.description || '') + (a.collaborate ? '\n🤝 تنفيذ تعاوني بين عدة بوتات.' : ''),
             botSpecialty: (a.botSpecialty as ProposedAction['botSpecialty']) || 'coding',
             priority: (a.priority as ProposedAction['priority']) || 'medium',
             requiresApproval: Boolean(a.requiresApproval),
+            collaborate: Boolean(a.collaborate),
             status: 'pending',
           }))
         : [];
@@ -210,6 +211,7 @@ export function ChatPage() {
         memories,
         allTasks: [...tasks, createdTask],
         lang,
+        collaborators: action.collaborate ? bots.filter((candidate) => candidate.status === 'active' && candidate.id !== targetBot?.id).slice(0, 2) : [],
       });
 
       const updatedActions: ProposedAction[] = msg.proposedActions.map((item) =>
