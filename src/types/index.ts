@@ -117,6 +117,7 @@ export interface ProposedAction {
   botSpecialty: BotSpecialty;
   priority: TaskPriority;
   requiresApproval: boolean;
+  collaborate?: boolean;
   status: 'pending' | 'approved' | 'rejected' | 'completed';
   taskId?: string;
   result?: string;
