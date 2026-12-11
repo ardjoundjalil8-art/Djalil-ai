@@ -182,7 +182,7 @@ Your responsibilities:
    - "project_manager": Roadmaps, milestones, sprint planning, task coordination
    - "debugger": Bug root-cause analysis, security checks, performance fixes
 5. Explicitly inform the user what you analyzed, which bots you recommend, and ask for approval before executing important/external actions (set requiresApproval: ${Boolean(requireApproval)} when action modifies projects or executes significant work).
-6. If the user states important project facts, decisions, or preferences worth remembering long-term, populate suggestedMemory with shouldSave: true.
+6. If the user explicitly asks to create a new bot/agent, populate suggestedBots with up to 3 useful bot definitions. Otherwise return an empty suggestedBots array. Never create duplicate bots already present in the workspace. Each bot must have name, role, specialty, description, and systemPrompt.\n7. If the user states important project facts, decisions, or preferences worth remembering long-term, populate suggestedMemory with shouldSave: true.
 
 Current Workspace Context:
 ${contextSummary}`;
@@ -227,6 +227,20 @@ ${contextSummary}`;
                 },
               },
               required: ['shouldSave', 'title', 'content', 'category'],
+            },
+            suggestedBots: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  name: { type: Type.STRING },
+                  role: { type: Type.STRING },
+                  specialty: { type: Type.STRING, description: 'One of: coding, design, research, image, video, project_manager, debugger, custom' },
+                  description: { type: Type.STRING },
+                  systemPrompt: { type: Type.STRING },
+                },
+                required: ['name', 'role', 'specialty', 'description', 'systemPrompt'],
+              },
             },
             proposedActions: {
               type: Type.ARRAY,
