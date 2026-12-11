@@ -79,41 +79,21 @@ app.get('/api/ai/status', requireAuth, (_req: AuthRequest, res) => {
   const configured = isGeminiConfigured();
   res.json({
     geminiConfigured: configured,
-    defaultModel: 'gemini-4-hydrogen',
+    defaultModel: process.env.OLLAMA_MODEL || 'qwen2.5:3b',
     providers: [
       {
-        id: 'gemini-4-hydrogen',
-        name: 'Gemini 4 Hydrogen',
-        provider: 'Google Gemini API',
-        status: configured ? 'connected' : 'needs_key',
+        id: 'ollama-local',
+        name: 'Ollama Local Engine',
+        provider: 'Local Ollama',
+        status: configured ? 'connected' : 'disconnected',
         notes: configured
-          ? 'Active server-side reasoning, code, planning, and search grounding.'
-          : 'GEMINI_API_KEY is missing in Settings > Secrets.',
-      },
-      {
-        id: 'gemini-4-neon',
-        name: 'Gemini 4 Neon',
-        provider: 'Google Gemini API (Paid Tier)',
-        status: 'needs_key',
-        notes: 'Requires a billing-enabled Gemini API key.',
-      },
-      {
-        id: 'gemini-3.1-flash-lite-image',
-        name: 'Gemini Flash Image',
-        provider: 'Google Gemini API (Paid Tier)',
-        status: 'needs_key',
-        notes: 'Raster image generation requires a paid Gemini API key.',
-      },
-      {
-        id: 'gemini-omni-1.2-flash',
-        name: 'Gemini Omni Flash (Video)',
-        provider: 'Google Gemini Interactions API (Paid Tier)',
-        status: 'needs_key',
-        notes: 'Video generation requires a paid Gemini API key.',
+          ? `Local model endpoint: ${process.env.OLLAMA_HOST || 'http://127.0.0.1:11434'}`
+          : 'Start Ollama and make sure the selected model is downloaded.',
       },
     ],
   });
 });
+
 
 // 2. Central Brain Orchestrator
 app.post('/api/ai/brain', requireAuth, async (req: AuthRequest, res) => {
@@ -204,7 +184,7 @@ ${contextSummary}`;
     ];
 
     const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
+      model: 'ollama-local',
       contents: conversationParts,
       config: {
         systemInstruction,
@@ -322,7 +302,7 @@ ${memoryBlock ? `Relevant Memories:\n${memoryBlock}` : ''}`;
     const useSearch = botSpecialty === 'research';
 
     const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
+      model: 'ollama-local',
       contents: prompt,
       config: {
         systemInstruction,
@@ -339,7 +319,7 @@ ${memoryBlock ? `Relevant Memories:\n${memoryBlock}` : ''}`;
     res.json({
       output,
       sources: groundingChunks,
-      modelUsed: 'gemini-4-hydrogen',
+      modelUsed: 'ollama-local',
     });
   } catch (error: unknown) {
     console.error('Bot execution error:', error);
@@ -387,7 +367,7 @@ ${String(currentCode).slice(0, 30000)}
 \`\`\``;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
+      model: 'ollama-local',
       contents: fullPrompt,
       config: {
         systemInstruction,
