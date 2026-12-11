@@ -19,10 +19,11 @@ import type { ChatMessage, ProposedAction } from '../types/index.ts';
 function makeLocalMessage(
   ownerId: string,
   data: Omit<ChatMessage, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>,
+  id = `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
 ): ChatMessage {
   const timestamp = { seconds: Math.floor(Date.now() / 1000) };
   return {
-    id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    id,
     ownerId,
     ...data,
     createdAt: timestamp,
@@ -187,11 +188,16 @@ export function ChatPage() {
       const sugMem = data.suggestedMemory || {};
       const shouldSuggest = Boolean(sugMem.shouldSave && sugMem.title && sugMem.content);
 
+      const replyText = String(data.reply ?? data.response ?? data.text ?? '').trim();
+      if (!replyText) {
+        console.error('Central Brain returned no visible reply. Response payload:', data);
+        throw new Error('وصل رد فارغ من العقل المركزي. راجع سجل السيرفر لمعرفة سبب ذلك.');
+      }
       const assistantMessage = {
         projectId: selectedProjectId,
         role: 'assistant' as const,
         botName: t(lang, 'chatTitle'),
-        content: String(data.reply || '') + (createdBotCount > 0 ? `\\n\\n✅ تم إنشاء ${createdBotCount} بوت جديد وإضافته إلى قائمة البوتات.` : ''),
+        content: replyText + (createdBotCount > 0 ? `\\n\\n✅ تم إنشاء ${createdBotCount} بوت جديد وإضافته إلى قائمة البوتات.` : ''),
         analysis: String(data.analysis || ''),
         proposedActions: actions,
         suggestedMemoryTitle: shouldSuggest ? String(sugMem.title || '') : '',
@@ -202,10 +208,15 @@ export function ChatPage() {
         assistantMsgId = await createChatMessage(user.uid, assistantMessage);
       } catch (storageError) {
         console.warn('Firestore could not save the assistant reply; keeping it in this browser.', storageError);
-        const localAssistant = makeLocalMessage(user.uid, assistantMessage);
-        assistantMsgId = localAssistant.id;
-        setLocalMessages((prev) => [...prev, localAssistant]);
       }
+      // Always render the reply immediately in this browser. Reuse the Firestore
+      // document ID when available so the live Firestore copy is de-duplicated.
+      const visibleAssistant = makeLocalMessage(user.uid, assistantMessage, assistantMsgId || undefined);
+      assistantMsgId = visibleAssistant.id;
+      setLocalMessages((prev) => [
+        ...prev.filter((item) => item.id !== visibleAssistant.id),
+        visibleAssistant,
+      ]);
 
       if (shouldSuggest && profile?.autoSaveMemories) {
         const validCat = ['project_context', 'decision', 'preference', 'technical', 'fact'].includes(
