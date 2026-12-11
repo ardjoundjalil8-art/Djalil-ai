@@ -264,7 +264,7 @@ export async function createBot(
       description: clip(data.description.trim(), 1000),
       systemPrompt: clip(data.systemPrompt.trim(), LIMITS.PROMPT_MAX),
       status: data.status,
-      model: clip(data.model.trim() || 'gemini-4-hydrogen', 100),
+      model: clip(data.model.trim() || 'qwen2.5:3b', 100),
       tasksCompleted: 0,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { BookmarkPlus, Bot, Check, Send, Trash2, X } from 'lucide-react';
 import { usePlatform } from '../context/PlatformContext.tsx';
@@ -6,6 +6,7 @@ import { authFetch } from '../lib/firebase.ts';
 import { t } from '../lib/i18n.ts';
 import { executeTaskWithBot } from '../lib/taskExecutor.ts';
 import {
+  createBot,
   createChatMessage,
   createMemory,
   createTask,
@@ -13,6 +14,22 @@ import {
   updateChatProposedActions,
 } from '../services/firestoreService.ts';
 import type { ChatMessage, ProposedAction } from '../types/index.ts';
+
+
+function makeLocalMessage(
+  ownerId: string,
+  data: Omit<ChatMessage, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>,
+  id = `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+): ChatMessage {
+  const timestamp = { seconds: Math.floor(Date.now() / 1000) };
+  return {
+    id,
+    ownerId,
+    ...data,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+}
 
 export function ChatPage() {
   const {
@@ -33,18 +50,48 @@ export function ChatPage() {
   const [sending, setSending] = useState(false);
   const [actionBusyId, setActionBusyId] = useState<string | null>(null);
   const [savedMemIds, setSavedMemIds] = useState<Record<string, boolean>>({});
+  const [localMessages, setLocalMessages] = useState<ChatMessage[]>([]);
+  const [localMessagesOwner, setLocalMessagesOwner] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
+  // Keep chat usable if Firestore temporarily rejects chatMessages writes.
+  // These fallback messages are private to this browser and this signed-in user.
+  useEffect(() => {
+    if (!user) return;
+    setLocalMessagesOwner(null);
+    try {
+      const raw = window.localStorage.getItem(`djalil-ai-chat-${user.uid}`);
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      setLocalMessages(Array.isArray(parsed) ? (parsed as ChatMessage[]) : []);
+    } catch {
+      setLocalMessages([]);
+    }
+    setLocalMessagesOwner(user.uid);
+  }, [user?.uid]);
+
+  useEffect(() => {
+    if (!user || localMessagesOwner !== user.uid) return;
+    try {
+      window.localStorage.setItem(`djalil-ai-chat-${user.uid}`, JSON.stringify(localMessages));
+    } catch (error) {
+      console.warn('Could not persist local chat history in this browser.', error);
+    }
+  }, [localMessages, localMessagesOwner, user?.uid]);
+
   const sortedMessages = useMemo(() => {
+    const merged = [
+      ...messages,
+      ...localMessages.filter((local) => !messages.some((remote) => remote.id === local.id)),
+    ];
     const filtered = selectedProjectId
-      ? messages.filter((m) => m.projectId === selectedProjectId || m.projectId === '')
-      : messages;
+      ? merged.filter((m) => m.projectId === selectedProjectId || m.projectId === '')
+      : merged;
     return [...filtered].sort((a, b) => {
       const ta = (a.createdAt as { seconds?: number } | undefined)?.seconds ?? 0;
       const tb = (b.createdAt as { seconds?: number } | undefined)?.seconds ?? 0;
       return ta - tb;
     });
-  }, [messages, selectedProjectId]);
+  }, [messages, localMessages, selectedProjectId]);
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,16 +102,22 @@ export function ChatPage() {
     setSending(true);
 
     try {
-      await createChatMessage(user.uid, {
+      const userMessage = {
         projectId: selectedProjectId,
-        role: 'user',
+        role: 'user' as const,
         botName: '',
         content: userText,
         analysis: '',
         proposedActions: [],
         suggestedMemoryTitle: '',
         suggestedMemoryContent: '',
-      });
+      };
+      try {
+        await createChatMessage(user.uid, userMessage);
+      } catch (storageError) {
+        console.warn('Firestore could not save the user message; keeping it in this browser.', storageError);
+        setLocalMessages((prev) => [...prev, makeLocalMessage(user.uid, userMessage)]);
+      }
 
       const relevantMemories = memories.filter(
         (m) => !selectedProjectId || m.projectId === '' || m.projectId === selectedProjectId || m.importance === 'pinned',
@@ -94,14 +147,40 @@ export function ChatPage() {
         throw new Error(data.error || 'Central Brain request failed.');
       }
 
+      const suggestedBots = Array.isArray(data.suggestedBots) ? data.suggestedBots.slice(0, 3) : [];
+      const validSpecialties = ['coding', 'design', 'research', 'image', 'video', 'project_manager', 'debugger', 'custom'];
+      let createdBotCount = 0;
+      for (const item of suggestedBots) {
+        const specialty = validSpecialties.includes(String(item.specialty))
+          ? (String(item.specialty) as import('../types/index.ts').BotSpecialty)
+          : 'custom';
+        const botName = String(item.name || '').trim().slice(0, 100);
+        if (!botName || bots.some((existing) => existing.name.toLowerCase() === botName.toLowerCase())) continue;
+        try {
+          await createBot(user.uid, {
+            name: botName,
+            role: String(item.role || 'Specialist').slice(0, 100),
+            specialty,
+            description: String(item.description || '').slice(0, 1000),
+            systemPrompt: String(item.systemPrompt || '').slice(0, 4000),
+            status: 'active',
+            model: 'qwen2.5:3b',
+          });
+          createdBotCount += 1;
+        } catch (storageError) {
+          console.warn(`Could not save suggested bot "${botName}".`, storageError);
+        }
+      }
+
       const actions: ProposedAction[] = Array.isArray(data.proposedActions)
         ? data.proposedActions.slice(0, 8).map((a: Record<string, unknown>, idx: number) => ({
             id: `act_${Date.now()}_${idx}`,
             title: String(a.title || 'Task'),
-            description: String(a.description || ''),
+            description: String(a.description || '') + (a.collaborate ? '\n🤝 تنفيذ تعاوني بين عدة بوتات.' : ''),
             botSpecialty: (a.botSpecialty as ProposedAction['botSpecialty']) || 'coding',
             priority: (a.priority as ProposedAction['priority']) || 'medium',
             requiresApproval: Boolean(a.requiresApproval),
+            collaborate: Boolean(a.collaborate),
             status: 'pending',
           }))
         : [];
@@ -109,16 +188,35 @@ export function ChatPage() {
       const sugMem = data.suggestedMemory || {};
       const shouldSuggest = Boolean(sugMem.shouldSave && sugMem.title && sugMem.content);
 
-      const assistantMsgId = await createChatMessage(user.uid, {
+      const replyText = String(data.reply ?? data.response ?? data.text ?? '').trim();
+      if (!replyText) {
+        console.error('Central Brain returned no visible reply. Response payload:', data);
+        throw new Error('وصل رد فارغ من العقل المركزي. راجع سجل السيرفر لمعرفة سبب ذلك.');
+      }
+      const assistantMessage = {
         projectId: selectedProjectId,
-        role: 'assistant',
+        role: 'assistant' as const,
         botName: t(lang, 'chatTitle'),
-        content: String(data.reply || ''),
+        content: replyText + (createdBotCount > 0 ? `\\n\\n✅ تم إنشاء ${createdBotCount} بوت جديد وإضافته إلى قائمة البوتات.` : ''),
         analysis: String(data.analysis || ''),
         proposedActions: actions,
         suggestedMemoryTitle: shouldSuggest ? String(sugMem.title || '') : '',
         suggestedMemoryContent: shouldSuggest ? String(sugMem.content || '') : '',
-      });
+      };
+      let assistantMsgId = '';
+      try {
+        assistantMsgId = await createChatMessage(user.uid, assistantMessage);
+      } catch (storageError) {
+        console.warn('Firestore could not save the assistant reply; keeping it in this browser.', storageError);
+      }
+      // Always render the reply immediately in this browser. Reuse the Firestore
+      // document ID when available so the live Firestore copy is de-duplicated.
+      const visibleAssistant = makeLocalMessage(user.uid, assistantMessage, assistantMsgId || undefined);
+      assistantMsgId = visibleAssistant.id;
+      setLocalMessages((prev) => [
+        ...prev.filter((item) => item.id !== visibleAssistant.id),
+        visibleAssistant,
+      ]);
 
       if (shouldSuggest && profile?.autoSaveMemories) {
         const validCat = ['project_context', 'decision', 'preference', 'technical', 'fact'].includes(
@@ -126,14 +224,18 @@ export function ChatPage() {
         )
           ? (String(sugMem.category) as 'project_context' | 'decision' | 'preference' | 'technical' | 'fact')
           : 'project_context';
-        await createMemory(user.uid, {
-          projectId: selectedProjectId,
-          title: String(sugMem.title),
-          content: String(sugMem.content),
-          category: validCat,
-          importance: 'high',
-        });
-        setSavedMemIds((prev) => ({ ...prev, [assistantMsgId]: true }));
+        try {
+          await createMemory(user.uid, {
+            projectId: selectedProjectId,
+            title: String(sugMem.title),
+            content: String(sugMem.content),
+            category: validCat,
+            importance: 'high',
+          });
+          setSavedMemIds((prev) => ({ ...prev, [assistantMsgId]: true }));
+        } catch (storageError) {
+          console.warn('Could not save the suggested memory.', storageError);
+        }
       }
 
       await refreshAllData();
@@ -189,6 +291,7 @@ export function ChatPage() {
         memories,
         allTasks: [...tasks, createdTask],
         lang,
+        collaborators: action.collaborate ? bots.filter((candidate) => candidate.status === 'active' && candidate.id !== targetBot?.id).slice(0, 2) : [],
       });
 
       const updatedActions: ProposedAction[] = msg.proposedActions.map((item) =>
@@ -243,9 +346,10 @@ export function ChatPage() {
   };
 
   const handleClearChat = async () => {
-    for (const msg of sortedMessages) {
+    for (const msg of sortedMessages.filter((item) => !item.id.startsWith('local-'))) {
       await deleteOwnedDoc('chatMessages', msg.id);
     }
+    setLocalMessages([]);
     await refreshAllData();
   };
 

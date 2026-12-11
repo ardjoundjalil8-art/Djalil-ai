@@ -117,6 +117,7 @@ export interface ProposedAction {
   botSpecialty: BotSpecialty;
   priority: TaskPriority;
   requiresApproval: boolean;
+  collaborate?: boolean;
   status: 'pending' | 'approved' | 'rejected' | 'completed';
   taskId?: string;
   result?: string;
@@ -196,13 +197,13 @@ export interface SystemMetrics {
   };
   services: {
     apiServer: string;
-    geminiApi: 'connected' | 'needs_key';
+    ollamaApi: 'connected' | 'needs_key' | 'disconnected';
   };
   sampledAt: string;
 }
 
 export interface AiStatusResponse {
-  geminiConfigured: boolean;
+  localModelConnected: boolean;
   defaultModel: string;
   providers: Array<{
     id: string;

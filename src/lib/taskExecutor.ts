@@ -28,8 +28,9 @@ export async function executeTaskWithBot(params: {
   memories: MemoryItem[];
   allTasks: Task[];
   lang: Language;
+  collaborators?: Bot[];
 }): Promise<{ output: string; sources: Array<{ uri?: string; title?: string }> }> {
-  const { task, bot, project, memories, allTasks, lang } = params;
+  const { task, bot, project, memories, allTasks, lang, collaborators = [] } = params;
 
   await updateTaskStatusResult(task.id, { status: 'in_progress' });
 
@@ -53,6 +54,7 @@ export async function executeTaskWithBot(params: {
         projectContext,
         memories: relevantMemories.slice(0, 10),
         language: lang,
+        collaborators: collaborators.slice(0, 2).map((agent) => ({ name: agent.name, specialty: agent.specialty, systemPrompt: agent.systemPrompt })),
       }),
     });
 
