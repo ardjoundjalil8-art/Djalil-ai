@@ -196,13 +196,13 @@ export interface SystemMetrics {
   };
   services: {
     apiServer: string;
-    geminiApi: 'connected' | 'needs_key';
+    ollamaApi: 'connected' | 'needs_key' | 'disconnected';
   };
   sampledAt: string;
 }
 
 export interface AiStatusResponse {
-  geminiConfigured: boolean;
+  localModelConnected: boolean;
   defaultModel: string;
   providers: Array<{
     id: string;
