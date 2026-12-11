@@ -51,7 +51,7 @@ export function getGeminiClient() {
     models: {
       generateContent: async (input: GenerateContentInput) => {
         const baseUrl = (process.env.OLLAMA_HOST || 'http://127.0.0.1:11434').replace(/\/$/, '');
-        const model = process.env.OLLAMA_MODEL || input.model || 'qwen2.5:3b';
+        const model = process.env.OLLAMA_MODEL || 'qwen2.5:3b';
         const response = await fetch(`${baseUrl}/api/chat`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
