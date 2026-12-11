@@ -28,7 +28,7 @@ export function BotsPage() {
   const [description, setDescription] = useState('');
   const [systemPrompt, setSystemPrompt] = useState('');
   const [status, setStatus] = useState<BotStatus>('active');
-  const [model, setModel] = useState('gemini-4-hydrogen');
+  const [model, setModel] = useState('qwen2.5:3b');
 
   // Direct Run Bot modal state
   const [runningBot, setRunningBot] = useState<Bot | null>(null);
@@ -46,7 +46,7 @@ export function BotsPage() {
     setDescription('');
     setSystemPrompt('');
     setStatus('active');
-    setModel('gemini-4-hydrogen');
+    setModel('qwen2.5:3b');
     setShowForm(true);
   };
 
