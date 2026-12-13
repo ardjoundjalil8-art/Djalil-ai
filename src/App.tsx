@@ -1,4 +1,3 @@
-import { AuthGate } from './components/AuthGate.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { ParticleBackground } from './components/ParticleBackground.tsx';
 import { Shell } from './components/Shell.tsx';
@@ -30,7 +29,11 @@ function PlatformRouter() {
           DJALIL AI...
         </div>
       ) : !user ? (
-        <AuthGate />
+        <div className="relative z-10 min-h-dvh flex flex-col items-center justify-center gap-3 p-6 text-center text-slate-300">
+          <div className="text-lg font-semibold text-white">DJALIL AI</div>
+          <p className="max-w-xl text-sm">تعذر بدء جلسة الدخول التلقائي. فعّل Anonymous Authentication في Firebase ثم أعد تحميل الصفحة.</p>
+          <p className="max-w-xl break-words text-xs text-red-300">{usePlatform().globalError}</p>
+        </div>
       ) : (
         <Shell>
           {activePage === 'dashboard' && <DashboardPage />}
