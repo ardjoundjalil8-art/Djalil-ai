@@ -7,7 +7,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     signInTitle: 'مرحباً بك في DJALIL AI',
     signInSubtitle:
       'منصتك الخاصة للذكاء الاصطناعي: عقل مركزي، بوتات متخصصة، مشاريع، ذاكرة دائمة، ومركز تطوير متكامل.',
-    signInBtn: 'تسجيل الدخول عبر Google',
+    signInBtn: 'الدخول بدون Gmail',
     signingIn: 'جاري تسجيل الدخول...',
     signOut: 'تسجيل الخروج',
     nav_dashboard: 'الرئيسية',
@@ -188,7 +188,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     signInTitle: 'Bienvenue sur DJALIL AI',
     signInSubtitle:
       'Votre plateforme IA privée : cerveau central, bots spécialisés, gestion de projets, mémoire persistante et centre de développement.',
-    signInBtn: 'Se connecter avec Google',
+    signInBtn: 'Continuer sans Gmail',
     signingIn: 'Connexion en cours...',
     signOut: 'Déconnexion',
     nav_dashboard: 'Tableau de bord',
@@ -357,7 +357,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     signInTitle: 'Welcome to DJALIL AI',
     signInSubtitle:
       'Your private AI platform: Central Brain orchestration, specialized bots, persistent projects, memory, and live dev studio.',
-    signInBtn: 'Sign in with Google',
+    signInBtn: 'Continue without Gmail',
     signingIn: 'Signing in...',
     signOut: 'Sign out',
     nav_dashboard: 'Dashboard',
