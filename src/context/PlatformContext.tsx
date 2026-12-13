@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged, signInAnonymously, type User } from 'firebase/auth';
-import { auth, authFetch, logOut, signInWithGoogle, testConnection } from '../lib/firebase.ts';
+import { auth, authFetch, logOut, testConnection } from '../lib/firebase.ts';
 import {
   ensureUserProfile,
   listOwnedDocs,
@@ -183,7 +183,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
 
   const handleSignIn = async () => {
     setGlobalError(null);
-    await signInWithGoogle();
+    await signInAnonymously(auth);
   };
 
   const handleSignOut = async () => {
