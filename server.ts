@@ -348,7 +348,84 @@ ${memoryBlock ? `Relevant Memories:\n${memoryBlock}` : ''}`;
   }
 });
 
-// 4. Dev Center AI Assistant
+
+// 4. Public-web prospect discovery and personalized outreach drafts.
+// This endpoint searches indexed public sources only; it does not scrape Instagram or send messages.
+app.post('/api/prospects/search', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const { keyword, country = '', maxResults = 6, language = 'ar' } = req.body ?? {};
+    if (typeof keyword !== 'string' || !keyword.trim() || keyword.length > 240) {
+      res.status(400).json({ error: 'Enter a valid business category or search phrase.' });
+      return;
+    }
+    const count = Math.min(8, Math.max(1, Number(maxResults) || 6));
+    const market = typeof country === 'string' ? country.trim().slice(0, 100) : '';
+    const languageInstruction = language === 'fr'
+      ? 'Write the outreach drafts in natural French.'
+      : language === 'en'
+        ? 'Write the outreach drafts in natural English.'
+        : 'Write the outreach drafts in natural Arabic.';
+    const ai = getGeminiClient();
+    const prompt = 'Find up to ' + count + ' real, publicly discoverable independent clothing stores, streetwear shops, fashion boutiques, or apparel sellers worldwide matching: "' + keyword.trim() + '". '
+      + (market ? 'Prioritize this country/market: ' + market + '. ' : 'Search across different countries worldwide. ')
+      + 'Use Google Search grounding to locate public business/Instagram profile pages. Do not claim to browse Instagram Reels or private content. '
+      + 'Do not invent business names, Instagram handles, profile URLs, countries, facts, or evidence. Only include an Instagram account when a matching public Instagram profile URL is present in the retrieved search sources. '
+      + 'Prefer small independent businesses whose public profiles show they sell clothing. '
+      + 'For website status, use "not_found_in_public_search" only when your public search did not surface an official website; this is not proof that no website exists. If uncertain, use "unknown". '
+      + 'Never state that a business definitely has no website unless a source proves it. '
+      + 'For each lead, return businessName, handle (without @), profileUrl (full public Instagram URL), country, category, websiteStatus ("not_found_in_public_search" or "unknown"), '
+      + 'evidence (one concise factual reason grounded in sources), confidence ("high", "medium", or "low"), personalizedMessage (short, respectful, non-deceptive first-contact draft offering website design; do not imply prior contact). '
+      + languageInstruction + ' Return ONLY valid JSON in this exact shape: '
+      + '{"summary":"short summary","leads":[{"businessName":"","handle":"","profileUrl":"","country":"","category":"","websiteStatus":"not_found_in_public_search","evidence":"","confidence":"medium","personalizedMessage":""}]}';
+    const response = await ai.models.generateContent({
+      model: 'gemini-4-hydrogen',
+      contents: prompt,
+      config: { tools: [{ googleSearch: {} }] },
+    });
+    const raw = (response.text ?? '').trim();
+    const jsonText = raw.match(/\{[\s\S]*\}/)?.[0];
+    if (!jsonText) {
+      res.status(502).json({ error: 'The research model did not return a usable lead list. Try a more specific search.' });
+      return;
+    }
+    const parsed = JSON.parse(jsonText) as { summary?: string; leads?: Array<Record<string, unknown>> };
+    const grounding = response.candidates?.[0]?.groundingMetadata?.groundingChunks
+      ?.map((chunk) => chunk.web)
+      .filter((web): web is { uri?: string; title?: string } => Boolean(web?.uri))
+      .map((web) => ({ uri: String(web.uri), title: String(web.title ?? 'Public source') })) ?? [];
+    const instagramSources = grounding.filter((source) => {
+      try { return new URL(source.uri).hostname.toLowerCase().endsWith('instagram.com'); } catch { return false; }
+    });
+    const leads = (Array.isArray(parsed.leads) ? parsed.leads : [])
+      .slice(0, count)
+      .filter((lead) => {
+        if (typeof lead.handle !== 'string' || typeof lead.profileUrl !== 'string') return false;
+        try {
+          const url = new URL(lead.profileUrl);
+          return (url.hostname === 'instagram.com' || url.hostname === 'www.instagram.com')
+            && instagramSources.some((source) => source.uri.toLowerCase().includes(String(lead.handle).toLowerCase()));
+        } catch { return false; }
+      })
+      .map((lead) => ({
+        businessName: String(lead.businessName ?? 'Clothing store').slice(0, 120),
+        handle: String(lead.handle ?? '').replace(/^@/, '').slice(0, 80),
+        profileUrl: String(lead.profileUrl),
+        country: String(lead.country ?? 'Not verified').slice(0, 80),
+        category: String(lead.category ?? 'Clothing').slice(0, 80),
+        websiteStatus: lead.websiteStatus === 'not_found_in_public_search' ? 'not_found_in_public_search' : 'unknown',
+        evidence: String(lead.evidence ?? 'Public profile requires manual review.').slice(0, 500),
+        confidence: lead.confidence === 'high' || lead.confidence === 'low' ? lead.confidence : 'medium',
+        personalizedMessage: String(lead.personalizedMessage ?? '').slice(0, 1200),
+      }));
+    res.json({ summary: String(parsed.summary ?? ''), leads, sources: grounding.slice(0, 16) });
+  } catch (error: unknown) {
+    console.error('Prospect discovery error:', error);
+    const msg = error instanceof Error ? error.message : 'Prospect discovery failed.';
+    res.status(500).json({ error: msg });
+  }
+});
+
+// 5. Dev Center AI Assistant
 app.post('/api/ai/dev-assist', requireAuth, async (req: AuthRequest, res) => {
   try {
     const {
@@ -413,7 +490,7 @@ ${String(currentCode).slice(0, 30000)}
   }
 });
 
-// 5. Real System & Server Metrics
+// 6. Real System & Server Metrics
 app.get('/api/system/metrics', requireAuth, (_req: AuthRequest, res) => {
   const totalMem = os.totalmem();
   const freeMem = os.freemem();
@@ -447,7 +524,7 @@ app.get('/api/system/metrics', requireAuth, (_req: AuthRequest, res) => {
   });
 });
 
-// 6. Real External Node Health Ping (SSRF protected)
+// 7. Real External Node Health Ping (SSRF protected)
 app.post('/api/system/ping-node', requireAuth, async (req: AuthRequest, res) => {
   try {
     const { url } = req.body ?? {};
