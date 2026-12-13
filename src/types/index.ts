@@ -5,6 +5,7 @@ export type NavPage =
   | 'chat'
   | 'projects'
   | 'bots'
+  | 'prospects'
   | 'models'
   | 'tasks'
   | 'memory'
