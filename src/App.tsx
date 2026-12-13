@@ -10,6 +10,7 @@ import { DevCenterPage } from './pages/DevCenterPage.tsx';
 import { MemoryPage } from './pages/MemoryPage.tsx';
 import { ModelsPage } from './pages/ModelsPage.tsx';
 import { ProjectsPage } from './pages/ProjectsPage.tsx';
+import { ProspectsPage } from './pages/ProspectsPage.tsx';
 import { ServersPage } from './pages/ServersPage.tsx';
 import { SettingsPage } from './pages/SettingsPage.tsx';
 import { TasksPage } from './pages/TasksPage.tsx';
@@ -35,6 +36,7 @@ function PlatformRouter() {
           {activePage === 'dashboard' && <DashboardPage />}
           {activePage === 'chat' && <ChatPage />}
           {activePage === 'projects' && <ProjectsPage />}
+          {activePage === 'prospects' && <ProspectsPage />}
           {activePage === 'bots' && <BotsPage />}
           {activePage === 'models' && <ModelsPage />}
           {activePage === 'tasks' && <TasksPage />}
