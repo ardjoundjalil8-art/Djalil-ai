@@ -14,6 +14,7 @@ import {
   RefreshCw,
   Server,
   Settings,
+  Target,
   X,
 } from 'lucide-react';
 import { usePlatform } from '../context/PlatformContext.tsx';
@@ -25,6 +26,7 @@ const NAV_ITEMS: Array<{ id: NavPage; icon: React.ComponentType<{ className?: st
   { id: 'chat', icon: MessageSquare },
   { id: 'projects', icon: FolderKanban },
   { id: 'bots', icon: Bot },
+  { id: 'prospects', icon: Target },
   { id: 'models', icon: Cpu },
   { id: 'tasks', icon: CheckSquare },
   { id: 'memory', icon: Brain },
