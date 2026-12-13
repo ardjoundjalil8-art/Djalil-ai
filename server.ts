@@ -554,7 +554,7 @@ app.post('/api/system/ping-node', requireAuth, async (req: AuthRequest, res) => 
   }
 });
 
-async function startServer() {
+async function startLocalServer() {
   const distDir = path.resolve(process.cwd(), 'dist');
   const isProd = process.env.NODE_ENV === 'production' && fs.existsSync(path.join(distDir, 'index.html'));
 
@@ -579,4 +579,11 @@ async function startServer() {
   });
 }
 
-startServer();
+// Vercel invokes the exported Express app as a serverless function.
+// Do not call listen() inside a Vercel function; local development still
+// starts the standalone server as before.
+if (!process.env.VERCEL) {
+  void startLocalServer();
+}
+
+export default app;
