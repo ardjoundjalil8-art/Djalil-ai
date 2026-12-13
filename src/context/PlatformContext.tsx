@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
+import { onAuthStateChanged, signInAnonymously, type User } from 'firebase/auth';
 import { auth, authFetch, logOut, signInWithGoogle, testConnection } from '../lib/firebase.ts';
 import {
   ensureUserProfile,
@@ -128,8 +128,19 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (!firebaseUser) {
+        // Start a private guest session automatically; no Google/Gmail prompt.
+        try {
+          await signInAnonymously(auth);
+        } catch (err) {
+          setGlobalError(err instanceof Error ? err.message : 'Could not start a guest session.');
+          setAuthReady(true);
+        }
+        return;
+      }
+
       setUser(firebaseUser);
-      if (firebaseUser) {
+      {
         try {
           const userProf = await ensureUserProfile(
             firebaseUser.uid,
@@ -146,17 +157,6 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
         } catch (err) {
           setGlobalError(err instanceof Error ? err.message : 'Initialization error.');
         }
-      } else {
-        setProfile(null);
-        setProjects([]);
-        setTasks([]);
-        setBots([]);
-        setMemories([]);
-        setMessages([]);
-        setAiTools([]);
-        setWorkspaces([]);
-        setExternalNodes([]);
-        setAiStatus(null);
       }
       setAuthReady(true);
     });
