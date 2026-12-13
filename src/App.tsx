@@ -15,7 +15,7 @@ import { SettingsPage } from './pages/SettingsPage.tsx';
 import { TasksPage } from './pages/TasksPage.tsx';
 
 function PlatformRouter() {
-  const { user, authReady, activePage, profile } = usePlatform();
+  const { user, authReady, activePage, profile, globalError } = usePlatform();
 
   return (
     <>
@@ -32,7 +32,7 @@ function PlatformRouter() {
         <div className="relative z-10 min-h-dvh flex flex-col items-center justify-center gap-3 p-6 text-center text-slate-300">
           <div className="text-lg font-semibold text-white">DJALIL AI</div>
           <p className="max-w-xl text-sm">تعذر بدء جلسة الدخول التلقائي. فعّل Anonymous Authentication في Firebase ثم أعد تحميل الصفحة.</p>
-          <p className="max-w-xl break-words text-xs text-red-300">{usePlatform().globalError}</p>
+          <p className="max-w-xl break-words text-xs text-red-300">{globalError}</p>
         </div>
       ) : (
         <Shell>
