@@ -1,11 +1,11 @@
 import { motion } from 'motion/react';
-import { Globe, LogOut, Shield, Sparkles } from 'lucide-react';
+import { Globe, Shield, Sparkles } from 'lucide-react';
 import { usePlatform } from '../context/PlatformContext.tsx';
 import { t } from '../lib/i18n.ts';
 import type { Language } from '../types/index.ts';
 
 export function SettingsPage() {
-  const { user, profile, lang, setLang, updatePreferences, handleSignOut } = usePlatform();
+  const { profile, lang, setLang, updatePreferences } = usePlatform();
 
   return (
     <motion.div
@@ -103,20 +103,9 @@ export function SettingsPage() {
         </div>
       </section>
 
-      {/* Account */}
-      <section className="bg-[#0B0F18] border border-white/[0.08] rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h3 className="text-base font-semibold text-white">{t(lang, 'accountSection')}</h3>
-          <p className="text-xs text-slate-400 mt-1">{user?.email}</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void handleSignOut()}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-red-600/20 hover:bg-red-600/30 border border-red-500/30 text-red-200 text-xs font-semibold rounded-lg self-start"
-        >
-          <LogOut className="w-4 h-4" />
-          <span>{t(lang, 'signOut')}</span>
-        </button>
+      <section className="bg-[#0B0F18] border border-white/[0.08] rounded-xl p-6">
+        <h3 className="text-base font-semibold text-white">Guest session</h3>
+        <p className="text-xs text-slate-400 mt-1">You are using DJALIL AI without connecting a Google account. Your workspace is stored under this browser's guest session.</p>
       </section>
     </motion.div>
   );
